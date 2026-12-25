@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  characters    Character[]
+  chats         Chat[]
+  messages      Message[]
+  memories      Memory[]
+  memoryRelations MemoryRelation[]
+  summaries     ConversationSummary[]
+  psyches       CharacterPsyche[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  @@unique([identifier, token])
+}
+
+model Character {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  role        String?
+  personality String?   @db.Text
+  backstory   String?   @db.Text
+  appearance  String?   @db.Text
+  identity    String?   @db.Text
+  boundaries  String?   @db.Text
+  avatarUrl   String?
+  notes       String?   @db.Text
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chats       Chat[]
+  memories    Memory[]
+  psyche      CharacterPsyche?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  @@index([userId, updatedAt])
+}
+
+model Chat {
+  id          String    @id @default(cuid())
+  userId      String
+  characterId String?
+  title       String?
+  isGroup     Boolean   @default(false)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character   Character? @relation(fields: [characterId], references: [id], onDelete: SetNull)
+  messages    Message[]
+  summary     ConversationSummary?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  @@index([userId, updatedAt])
+  @@index([characterId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  userId    String
+  chatId    String
+  role      String
+  content   String   @db.Text
+  status          String   @default("sent")
+  replyToMessageId String?
+  editedAt        DateTime?
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  createdAt       DateTime @default(now())
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat      Chat    @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  @@index([userId, chatId, createdAt])
+}
+
+model Memory {
+  id          String    @id @default(cuid())
+  userId      String
+  characterId String?
+  kind        String    @default("note")
+  content     String    @db.Text
+  embeddingJson String? @db.Text
+  importance Float @default(0.5)
+  relationsFrom MemoryRelation[] @relation("MemoryRelationFrom")
+  relationsTo MemoryRelation[] @relation("MemoryRelationTo")
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character   Character? @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  @@index([userId, characterId, createdAt])
+}
+
+
+model ConversationSummary {
+  id              String   @id @default(cuid())
+  userId          String
+  chatId          String   @unique
+  summary         String   @db.Text
+  coveredThrough  DateTime?
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chat            Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@index([userId, updatedAt])
+}
+
+
+model CharacterPsyche {
+  id          String   @id @default(cuid())
+  userId      String
+  characterId String   @unique
+  scoresJson  String   @db.Text
+  baselineJson String  @db.Text
+  trendJson   String   @default("{}") @db.Text
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  evaluatedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  @@index([userId, updatedAt])
+}
+
+
+model MemoryRelation {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromMemoryId String
+  toMemoryId   String
+  relationType String   @default("related")
+  strength     Float    @default(0.5)
+  createdAt    DateTime @default(now())
+  fromMemory   Memory   @relation("MemoryRelationFrom", fields: [fromMemoryId], references: [id], onDelete: Cascade)
+  toMemory     Memory   @relation("MemoryRelationTo", fields: [toMemoryId], references: [id], onDelete: Cascade)
+  @@unique([fromMemoryId, toMemoryId, relationType])
+  @@index([userId, relationType])
+}
