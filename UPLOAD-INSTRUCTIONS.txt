@@ -1,0 +1,36 @@
+FIX THE VERCEL / PRISMA P2021 ERROR (missing public.Character table)
+
+1. Upload this file to your GitHub repository at exactly:
+   .github/workflows/fix-neon-database.yml
+
+   If the .github or workflows folders do not exist, create them.
+
+2. In GitHub, open your repository:
+   Settings -> Secrets and variables -> Actions -> New repository secret
+
+3. Add these TWO repository secrets (the names must match exactly):
+   DATABASE_URL = your Neon pooled connection string (pooler host, if available)
+   DIRECT_URL   = your Neon direct connection string (non-pooler host)
+
+   Get both from Neon Console -> your project -> Connect. Select the production
+   branch and neondb database. Do not paste connection strings into public files,
+   commits, screenshots, or chat. If Neon only shows one connection string,
+   do not guess or duplicate it; check the connection options in the Connect dialog.
+
+4. In GitHub, open Actions -> Fix Prisma Database Tables -> Run workflow.
+   Wait for the job to finish. A green check means Prisma db push completed.
+
+5. In Vercel -> your project -> Settings -> Environment Variables, make sure
+   DATABASE_URL and DIRECT_URL are also set for Production with the matching
+   Neon connection strings. Save, then Deployments -> Redeploy the latest deployment.
+
+IMPORTANT:
+- This workflow syncs the Prisma schema to the configured Neon database; it does
+  not create or reveal database credentials for you.
+- Confirm that the Neon connection strings point to the production branch and
+  neondb database used by Vercel. A wrong branch/database can leave the error.
+- Do not add the connection strings to this YAML file.
+- The workflow does not use --accept-data-loss and will stop rather than
+  automatically approve a potentially destructive schema change.
+- If the GitHub Action fails, open its log and share the error text only;
+  remove/ redact passwords and full connection strings first.
