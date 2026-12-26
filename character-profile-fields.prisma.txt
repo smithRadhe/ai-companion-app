@@ -1,0 +1,11 @@
+  // Extended companion profile
+  about              String?  @db.Text
+  characterCode      String?  @unique
+  favouriteMusicTitle String?
+  favouriteMusicUrl  String?
+  mediaUrls          String?  @db.Text // JSON array of hosted media URLs
+  location           String?
+  bioData            String?  @db.Text
+  desires            String?  @db.Text
+  isFavorite         Boolean  @default(false)
+  isBlocked          Boolean  @default(false)
