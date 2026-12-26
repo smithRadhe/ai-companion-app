@@ -1,0 +1,2 @@
+In app/characters/page.tsx, inside each character card's footer, add this link next to Edit character:
+<Link href={`/characters/${character.id}`} className="text-sm font-medium text-[#008069] hover:underline">Open full profile</Link>
